@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="stats-bar">
+        <div class="stat">
+            <span class="stat-label">Total</span>
+            <span class="stat-value">{{ stats.total_count }} transactions</span>
+            <span class="stat-amount">${{ "%.2f"|format(stats.total_amount) }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Business</span>
+            <span class="stat-value">{{ stats.business_count }} transactions</span>
+            <span class="stat-amount">${{ "%.2f"|format(stats.business_amount) }}</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Personal</span>
+            <span class="stat-value">{{ stats.personal_count }} transactions</span>
+            <span class="stat-amount">${{ "%.2f"|format(stats.personal_amount) }}</span>
+        </div>
+        <div class="stat stat-warning">
+            <span class="stat-label">Not Marked</span>
+            <span class="stat-value">{{ stats.unmarked_count }} transactions</span>
+            <span class="stat-amount">${{ "%.2f"|format(stats.unmarked_amount) }}</span>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('index') }}" class="filters-form">
+        <div class="filters">
+            <div class="filter-group">
+                <label for="search">Search</label>
+                <input type="text" id="search" name="search" value="{{ filters.get('search', '') }}" placeholder="Description, location...">
+            </div>
+            <div class="filter-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="is_personal">Type</label>
+                <select id="is_personal" name="is_personal">
+                    <option value="">All</option>
+                    <option value="business" {% if filters.get('is_personal') == 'business' %}selected{% endif %}>Business</option>
+                    <option value="personal" {% if filters.get('is_personal') == 'personal' %}selected{% endif %}>Personal</option>
+                    <option value="unmarked" {% if filters.get('is_personal') == 'unmarked' %}selected{% endif %}>Not Marked</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="start_date">From</label>
+                <input type="date" id="start_date" name="start_date" value="{{ filters.get('start_date', '') }}">
+            </div>
+            <div class="filter-group">
+                <label for="end_date">To</label>
+                <input type="date" id="end_date" name="end_date" value="{{ filters.get('end_date', '') }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <form method="POST" action="{{ url_for('bulk_update_transactions') }}" id="transactions-form">
+        <div class="bulk-actions">
+            <label class="checkbox-label">
+                <input type="checkbox" id="select-all">
+                Select All
+            </label>
+            <div class="bulk-buttons">
+                <button type="submit" name="action" value="mark_personal" class="btn btn-sm">Mark Personal</button>
+                <button type="submit" name="action" value="mark_business" class="btn btn-sm">Mark Business</button>
+                <select name="bulk_category" id="bulk_category">
+                    <option value="">-- Set Category --</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" name="action" value="set_category" class="btn btn-sm">Apply Category</button>
+            </div>
+        </div>
+
+        <table class="transactions-table">
+            <thead>
+                <tr>
+                    <th class="col-checkbox"></th>
+                    <th class="col-date">Date</th>
+                    <th class="col-description">Description</th>
+                    <th class="col-location">Location</th>
+                    <th class="col-amount">Amount</th>
+                    <th class="col-category">Category</th>
+                    <th class="col-status">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for txn in transactions %}
+                <tr class="{% if txn.is_personal %}personal{% endif %} {% if txn.is_reconciled %}reconciled{% endif %}">
+                    <td class="col-checkbox">
+                        <input type="checkbox" name="transaction_ids" value="{{ txn.id }}" class="txn-checkbox">
+                    </td>
+                    <td class="col-date">{{ txn.date }}</td>
+                    <td class="col-description">
+                        <a href="{{ url_for('view_transaction', transaction_id=txn.id) }}">{{ txn.description }}</a>
+                    </td>
+                    <td class="col-location">{{ txn.location }}</td>
+                    <td class="col-amount">${{ "%.2f"|format(txn.amount) }}</td>
+                    <td class="col-category">{{ txn.category or '-' }}</td>
+                    <td class="col-status">
+                        {% if txn.is_personal %}<span class="badge badge-personal">P</span>{% endif %}
+                        {% if txn.is_reconciled %}<span class="badge badge-reconciled">R</span>{% endif %}
+                        {% if txn.is_per_diem %}<span class="badge badge-per-diem">PD</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="no-data">No transactions found. <a href="{{ url_for('import_page') }}">Import some transactions</a>.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </form>
+</div>
+{% endblock %}

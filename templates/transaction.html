@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="transaction-page">
+    <div class="page-header">
+        <a href="{{ url_for('index') }}" class="back-link">&larr; Back to Transactions</a>
+        <h1>Transaction Details</h1>
+    </div>
+
+    <div class="transaction-details">
+        <div class="detail-row">
+            <span class="detail-label">Date</span>
+            <span class="detail-value">{{ transaction.date }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">{{ transaction.description }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Location</span>
+            <span class="detail-value">{{ transaction.location or '-' }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Amount</span>
+            <span class="detail-value amount">${{ "%.2f"|format(transaction.amount) }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Source File</span>
+            <span class="detail-value">{{ transaction.statement_file or '-' }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Reconciled</span>
+            <span class="detail-value">
+                {% if transaction.is_reconciled %}
+                    <span class="badge badge-reconciled">Yes</span>
+                    {% if transaction.expense_report_id %}
+                        <a href="{{ url_for('view_expense_report', report_id=transaction.expense_report_id) }}">View Expense Report</a>
+                    {% endif %}
+                {% else %}
+                    No
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('update_transaction', transaction_id=transaction.id) }}" class="edit-form">
+        <h2>Edit Transaction</h2>
+
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">-- Select Category --</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.name }}" {% if transaction.category == cat.name %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_personal" value="1" {% if transaction.is_personal %}checked{% endif %}>
+                Personal Expense
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_reconciled" value="1" {% if transaction.is_reconciled %}checked{% endif %}>
+                Reconciled
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_per_diem" value="1" {% if transaction.is_per_diem %}checked{% endif %}>
+                Per Diem Meal
+            </label>
+        </div>
+
+        <div class="form-group" id="per-diem-report-group" style="{% if not transaction.is_per_diem %}display:none;{% endif %}">
+            <label for="per_diem_report_id">Link to Expense Report (Trip)</label>
+            <select id="per_diem_report_id" name="per_diem_report_id">
+                <option value="">-- Select Trip --</option>
+                {% for report in expense_reports %}
+                    <option value="{{ report.id }}" {% if transaction.per_diem_report_id == report.id %}selected{% endif %}>
+                        {{ report.name or 'Report #' ~ report.id }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="3">{{ transaction.notes or '' }}</textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelector('input[name="is_per_diem"]').addEventListener('change', function() {
+    var reportGroup = document.getElementById('per-diem-report-group');
+    reportGroup.style.display = this.checked ? 'block' : 'none';
+});
+</script>
+{% endblock %}

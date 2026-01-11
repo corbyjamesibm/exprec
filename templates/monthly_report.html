@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}Statement Report - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="monthly-report-page">
+    <h1>Statement Report</h1>
+
+    <div class="report-controls">
+        <!-- Saved Statement Periods -->
+        <div class="periods-section">
+            <h3>Statement Periods</h3>
+            {% if periods %}
+            <div class="periods-list">
+                {% for period in periods %}
+                <div class="period-item {% if selected_period and selected_period.id == period.id %}active{% endif %}">
+                    <a href="{{ url_for('monthly_report', period_id=period.id) }}">
+                        <strong>{{ period.name }}</strong>
+                        <span class="period-dates">{{ period.start_date }} to {{ period.end_date }}</span>
+                    </a>
+                    <form method="POST" action="{{ url_for('delete_statement_period', period_id=period.id) }}" class="delete-form">
+                        <button type="submit" class="btn-delete" title="Delete">&times;</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="no-periods">No statement periods defined yet.</p>
+            {% endif %}
+
+            <!-- Add New Period -->
+            <details class="add-period-form">
+                <summary>+ Add Statement Period</summary>
+                <form method="POST" action="{{ url_for('add_statement_period') }}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="period_name">Name</label>
+                            <input type="text" id="period_name" name="name" placeholder="e.g., December 2025" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="period_start">Start Date</label>
+                            <input type="date" id="period_start" name="start_date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="period_end">End Date</label>
+                            <input type="date" id="period_end" name="end_date" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Add Period</button>
+                </form>
+            </details>
+        </div>
+
+        <!-- Custom Date Range -->
+        <div class="custom-range-section">
+            <h3>Custom Date Range</h3>
+            <form method="GET" class="date-range-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start_date">Start Date</label>
+                        <input type="date" id="start_date" name="start_date" value="{{ start_date or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_date">End Date</label>
+                        <input type="date" id="end_date" name="end_date" value="{{ end_date or '' }}">
+                    </div>
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">View Report</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if report %}
+    <hr>
+    <div class="report-header">
+        <h2>{{ report.name }}: {{ report.date_display }}</h2>
+        <a href="{{ url_for('monthly_report_pdf', period_id=selected_period.id if selected_period else '', start_date=start_date, end_date=end_date) }}" class="btn btn-pdf">
+            Download PDF
+        </a>
+    </div>
+
+    <div class="report-summary">
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h3>Total</h3>
+                <div class="amount">${{ "%.2f"|format(report.summary.total_amount or 0) }}</div>
+                <div class="count">{{ report.summary.total_count }} transactions</div>
+            </div>
+            <div class="summary-card personal">
+                <h3>Personal</h3>
+                <div class="amount">${{ "%.2f"|format(report.summary.personal_amount or 0) }}</div>
+                <div class="count">{{ report.summary.personal_count }} transactions</div>
+            </div>
+            <div class="summary-card business">
+                <h3>Business</h3>
+                <div class="amount">${{ "%.2f"|format(report.summary.business_amount or 0) }}</div>
+                <div class="count">{{ report.summary.business_count }} transactions</div>
+            </div>
+            <div class="summary-card unmarked">
+                <h3>Not Marked</h3>
+                <div class="amount">${{ "%.2f"|format(report.summary.unmarked_amount or 0) }}</div>
+                <div class="count">{{ report.summary.unmarked_count }} transactions</div>
+            </div>
+        </div>
+
+        <div class="expense-summary">
+            <h3>Business Expense Status</h3>
+            <div class="expense-grid">
+                <div class="expense-item expensed">
+                    <span class="label">Expensed:</span>
+                    <span class="value">${{ "%.2f"|format(report.summary.expensed_amount or 0) }}</span>
+                    <span class="count">({{ report.summary.expensed_count }} items)</span>
+                </div>
+                <div class="expense-item not-expensed">
+                    <span class="label">Not Expensed:</span>
+                    <span class="value">${{ "%.2f"|format(report.summary.not_expensed_amount or 0) }}</span>
+                    <span class="count">({{ report.summary.not_expensed_count }} items)</span>
+                </div>
+                <div class="expense-item per-diem">
+                    <span class="label">Per Diem Meals:</span>
+                    <span class="value">${{ "%.2f"|format(report.summary.per_diem_amount or 0) }}</span>
+                    <span class="count">({{ report.summary.per_diem_count }} items)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <table class="transactions-table report-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Type</th>
+                <th>Expense Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for txn in report.transactions %}
+            <tr class="{{ 'personal' if txn.type_label == 'Personal' else ('business' if txn.type_label == 'Business' else 'unmarked') }}">
+                <td>{{ txn.date }}</td>
+                <td>
+                    <a href="{{ url_for('view_transaction', transaction_id=txn.id) }}">
+                        {{ txn.description[:40] }}{% if txn.description|length > 40 %}...{% endif %}
+                    </a>
+                </td>
+                <td>{{ txn.category or '-' }}</td>
+                <td class="amount">${{ "%.2f"|format(txn.amount) }}</td>
+                <td>
+                    <span class="type-badge {{ txn.type_label|lower|replace(' ', '-') }}">
+                        {{ txn.type_label }}
+                    </span>
+                </td>
+                <td>
+                    {% if txn.is_per_diem %}
+                    <span class="expense-badge per-diem">Per Diem</span>
+                    {% elif txn.expense_status %}
+                    <span class="expense-badge {{ 'expensed' if txn.expense_status == 'Expensed' else 'not-expensed' }}">
+                        {{ txn.expense_status }}
+                    </span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="no-data">No transactions for this period</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+<style>
+.monthly-report-page {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.report-header h2 {
+    margin: 0;
+}
+
+.btn-pdf {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.btn-pdf:hover {
+    background: #c82333;
+    color: white;
+}
+
+.btn-pdf::before {
+    content: "\\1F4C4";
+}
+
+.report-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.periods-section, .custom-range-section {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.periods-section h3, .custom-range-section h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1rem;
+    color: #333;
+}
+
+.periods-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.period-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+}
+
+.period-item.active {
+    border-color: #0d6efd;
+    background: #f0f7ff;
+}
+
+.period-item a {
+    text-decoration: none;
+    color: inherit;
+    flex-grow: 1;
+}
+
+.period-item a:hover {
+    color: #0d6efd;
+}
+
+.period-dates {
+    display: block;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.btn-delete {
+    background: none;
+    border: none;
+    color: #dc3545;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0 0.25rem;
+}
+
+.btn-delete:hover {
+    color: #a71d2a;
+}
+
+.delete-form {
+    display: inline;
+}
+
+.no-periods {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 0.5rem 0;
+}
+
+.add-period-form {
+    margin-top: 1rem;
+}
+
+.add-period-form summary {
+    cursor: pointer;
+    color: #0d6efd;
+    font-weight: 500;
+}
+
+.add-period-form form {
+    margin-top: 1rem;
+}
+
+.form-row {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.form-group {
+    flex: 1;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+    color: #666;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.date-range-form .form-row {
+    align-items: flex-end;
+}
+
+.btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.btn-primary {
+    background: #0d6efd;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #0b5ed7;
+}
+
+hr {
+    margin: 2rem 0;
+    border: none;
+    border-top: 1px solid #dee2e6;
+}
+
+.report-summary {
+    margin-bottom: 2rem;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.summary-card {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+    border-left: 4px solid #6c757d;
+}
+
+.summary-card.personal {
+    border-left-color: #6f42c1;
+    background: #f8f4ff;
+}
+
+.summary-card.business {
+    border-left-color: #0d6efd;
+    background: #f0f7ff;
+}
+
+.summary-card.unmarked {
+    border-left-color: #ffc107;
+    background: #fffbf0;
+}
+
+.summary-card h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.summary-card .amount {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.summary-card .count {
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.expense-summary {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.expense-summary h3 {
+    margin: 0 0 1rem 0;
+    font-size: 1rem;
+}
+
+.expense-grid {
+    display: flex;
+    gap: 2rem;
+}
+
+.expense-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.expense-item.expensed .value {
+    color: #198754;
+}
+
+.expense-item.not-expensed .value {
+    color: #dc3545;
+}
+
+.expense-item.per-diem .value {
+    color: #e67e22;
+}
+
+.expense-item .value {
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.expense-item .count {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.report-table th,
+.report-table td {
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.report-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+}
+
+.report-table tr.personal {
+    background: #faf8ff;
+}
+
+.report-table tr.business {
+    background: #f8fbff;
+}
+
+.report-table tr.unmarked {
+    background: #fffdf5;
+}
+
+.report-table .amount {
+    text-align: right;
+    font-family: monospace;
+}
+
+.type-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.type-badge.personal {
+    background: #e9d5ff;
+    color: #6b21a8;
+}
+
+.type-badge.business {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.type-badge.not-marked {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.expense-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+}
+
+.expense-badge.expensed {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.expense-badge.not-expensed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.expense-badge.per-diem {
+    background: #fed7aa;
+    color: #9a3412;
+}
+
+.no-data {
+    text-align: center;
+    color: #666;
+    padding: 2rem !important;
+}
+</style>
+{% endblock %}

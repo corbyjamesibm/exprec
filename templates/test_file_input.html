@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>File Input Test</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; }
+        label { display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>File Input Test Page</h1>
+
+    <div class="test-section">
+        <h2>Test 1: Plain file input</h2>
+        <input type="file" id="test1">
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: File input with accept</h2>
+        <input type="file" id="test2" accept=".pdf">
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: File input with MIME type</h2>
+        <input type="file" id="test3" accept="application/pdf">
+    </div>
+
+    <div class="test-section">
+        <h2>Test 4: File input in form</h2>
+        <form>
+            <label for="test4">Choose a file:</label>
+            <input type="file" id="test4" name="file">
+        </form>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 5: Styled file input (like import page)</h2>
+        <div class="form-group">
+            <label for="test5">Select PDF:</label>
+            <input type="file" id="test5" accept="application/pdf,.pdf" style="display: block; width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+    </div>
+
+    <script>
+        // Log file selection events
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                console.log('File selected:', e.target.files[0]?.name);
+                alert('File selected: ' + (e.target.files[0]?.name || 'none'));
+            });
+            input.addEventListener('click', (e) => {
+                console.log('File input clicked:', e.target.id);
+            });
+        });
+    </script>
+</body>
+</html>

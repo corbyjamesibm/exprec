@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Expense Reports - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="expense-reports-page">
+    <div class="page-header-row">
+        <h1>Expense Reports</h1>
+        <a href="{{ url_for('new_expense_report') }}" class="btn btn-primary">New Expense Report</a>
+    </div>
+
+    {% if reports %}
+    <table class="reports-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Date Range</th>
+                <th>Items</th>
+                <th>Matched</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in reports %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('view_expense_report', report_id=report.id) }}">
+                        {{ report.name or 'Expense Report #' ~ report.id }}
+                    </a>
+                </td>
+                <td>{{ report.date_range or '-' }}</td>
+                <td>{{ report.item_count or 0 }}</td>
+                <td>
+                    {% if report.item_count %}
+                        <span class="match-status {% if report.matched_count == report.item_count %}complete{% elif report.matched_count > 0 %}partial{% endif %}">
+                            {{ report.matched_count or 0 }}/{{ report.item_count }}
+                        </span>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>${{ "%.2f"|format(report.total_amount or 0) }}</td>
+                <td>
+                    <span class="status-badge status-{{ report.status or 'pending' }}">
+                        {{ report.status or 'pending' }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('view_expense_report', report_id=report.id) }}" class="btn btn-sm">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No expense reports yet.</p>
+        <a href="{{ url_for('new_expense_report') }}" class="btn btn-primary">Create your first expense report</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

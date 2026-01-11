@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}New Expense Report - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="expense-report-new-page">
+    <div class="page-header">
+        <a href="{{ url_for('expense_reports') }}" class="back-link">&larr; Back to Expense Reports</a>
+        <h1>New Expense Report</h1>
+    </div>
+
+    <form method="POST" class="expense-report-form">
+        <div class="form-section">
+            <div class="form-group">
+                <label for="name">Report Name</label>
+                <input type="text" id="name" name="name" placeholder="e.g., Denver Conference Sep 2025" required>
+            </div>
+
+            <div class="form-group">
+                <label for="date_range">Date Range</label>
+                <input type="text" id="date_range" name="date_range" placeholder="e.g., Sep 8-12, 2025">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create Report</button>
+            <a href="{{ url_for('expense_reports') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <div class="help-section">
+        <h3>Tips</h3>
+        <ul>
+            <li>Create one expense report per trip or reimbursement request</li>
+            <li>After creating the report, you can add individual expense items</li>
+            <li>Match expense items to Amex transactions to reconcile</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

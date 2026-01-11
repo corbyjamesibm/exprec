@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Export - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="export-page">
+    <h1>Export to Quicken</h1>
+
+    <div class="export-summary">
+        <h2>Current Data Summary</h2>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <span class="summary-label">Total Transactions</span>
+                <span class="summary-value">{{ stats.total_count }}</span>
+                <span class="summary-amount">${{ "%.2f"|format(stats.total_amount) }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Business Expenses</span>
+                <span class="summary-value">{{ stats.business_count }}</span>
+                <span class="summary-amount">${{ "%.2f"|format(stats.business_amount) }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Personal Expenses</span>
+                <span class="summary-value">{{ stats.personal_count }}</span>
+                <span class="summary-amount">${{ "%.2f"|format(stats.personal_amount) }}</span>
+            </div>
+        </div>
+        {% if stats.min_date and stats.max_date %}
+        <p class="date-range">Date range: {{ stats.min_date }} to {{ stats.max_date }}</p>
+        {% endif %}
+    </div>
+
+    <form method="POST" class="export-form">
+        <div class="export-options">
+            <h2>Export Options</h2>
+
+            <div class="form-group">
+                <label>Include Transactions</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="export_type" value="all" checked>
+                        All transactions ({{ stats.total_count }})
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="export_type" value="business">
+                        Business only ({{ stats.business_count }})
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="export_type" value="personal">
+                        Personal only ({{ stats.personal_count }})
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group date-filters">
+                <label>Date Range (optional)</label>
+                <div class="date-inputs">
+                    <input type="date" name="start_date" placeholder="Start date" value="{{ stats.min_date or '' }}">
+                    <span>to</span>
+                    <input type="date" name="end_date" placeholder="End date" value="{{ stats.max_date or '' }}">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-large">Download QIF File</button>
+    </form>
+
+    <div class="export-info">
+        <h2>About QIF Format</h2>
+        <p>QIF (Quicken Interchange Format) is a standard format for importing transactions into Quicken and many other personal finance applications.</p>
+        <p>The exported file will include:</p>
+        <ul>
+            <li>Transaction date</li>
+            <li>Amount (as credit card charges)</li>
+            <li>Payee/description</li>
+            <li>Category</li>
+            <li>Location (as memo)</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

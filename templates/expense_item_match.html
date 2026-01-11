@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Match Expense Item - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="match-page">
+    <div class="page-header">
+        <a href="{{ url_for('view_expense_report', report_id=item.report_id) }}" class="back-link">&larr; Back to {{ item.report_name or 'Expense Report' }}</a>
+        <h1>Match Expense Item</h1>
+    </div>
+
+    <div class="item-to-match">
+        <h2>Expense Item</h2>
+        <div class="item-details">
+            <div class="detail-row">
+                <span class="detail-label">Date:</span>
+                <span class="detail-value">{{ item.date or '-' }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Vendor:</span>
+                <span class="detail-value">{{ item.vendor or '-' }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Description:</span>
+                <span class="detail-value">{{ item.description or '-' }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Amount:</span>
+                <span class="detail-value amount">${{ "%.2f"|format(item.amount or 0) }}</span>
+            </div>
+        </div>
+    </div>
+
+    {% if matches %}
+    <div class="matches-section">
+        <h2>Exact Amount Matches</h2>
+        <p class="help-text">These unreconciled transactions have the exact amount (${{ "%.2f"|format(item.amount) }}). Dates may differ since expense reports often lag transactions:</p>
+        <table class="matches-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Location</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for match in matches %}
+                <tr>
+                    <td>{{ match.date }}</td>
+                    <td>{{ match.description }}</td>
+                    <td>{{ match.location or '-' }}</td>
+                    <td>${{ "%.2f"|format(match.amount) }}</td>
+                    <td>
+                        <form method="POST" style="display:inline;">
+                            <input type="hidden" name="transaction_id" value="{{ match.id }}">
+                            <button type="submit" class="btn btn-sm btn-primary">Match</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if close_matches %}
+    <div class="matches-section">
+        <h2>Similar Amount Transactions</h2>
+        <p class="help-text">These unreconciled transactions have similar amounts (within $5):</p>
+        <table class="matches-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Location</th>
+                    <th>Amount</th>
+                    <th>Difference</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for match in close_matches %}
+                <tr>
+                    <td>{{ match.date }}</td>
+                    <td>{{ match.description }}</td>
+                    <td>{{ match.location or '-' }}</td>
+                    <td>${{ "%.2f"|format(match.amount) }}</td>
+                    <td class="{% if match.amount != item.amount %}diff{% endif %}">
+                        {% if match.amount != item.amount %}
+                            {{ "%+.2f"|format(match.amount - item.amount) }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" style="display:inline;">
+                            <input type="hidden" name="transaction_id" value="{{ match.id }}">
+                            <button type="submit" class="btn btn-sm btn-primary">Match</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if not matches and not close_matches %}
+    <div class="no-matches">
+        <p>No matching transactions found.</p>
+        <p>The expense item may not have a corresponding Amex transaction, or it may have already been matched.</p>
+    </div>
+    {% endif %}
+
+    <div class="page-actions">
+        <a href="{{ url_for('view_expense_report', report_id=item.report_id) }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.name or 'Expense Report' }} - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="expense-report-view-page">
+    <div class="page-header">
+        <a href="{{ url_for('expense_reports') }}" class="back-link">&larr; Back to Expense Reports</a>
+        <h1>{{ report.name or 'Expense Report #' ~ report.id }}</h1>
+    </div>
+
+    <div class="report-summary">
+        <div class="summary-row">
+            <span class="summary-label">Date Range:</span>
+            <span class="summary-value">{{ report.date_range or 'Not specified' }}</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Total Amount:</span>
+            <span class="summary-value">${{ "%.2f"|format(report.total_amount or 0) }}</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Items:</span>
+            <span class="summary-value">{{ report['items']|length }}</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Matched:</span>
+            <span class="summary-value">
+                {{ report['items']|selectattr('matched_transaction_id')|list|length }} / {{ report['items']|length }}
+            </span>
+        </div>
+    </div>
+
+    <div class="report-actions">
+        <form method="POST" action="{{ url_for('auto_match_report', report_id=report.id) }}" style="display:inline;">
+            <button type="submit" class="btn btn-primary">Auto-Match Items</button>
+        </form>
+        <form method="POST" action="{{ url_for('delete_expense_report', report_id=report.id) }}" style="display:inline;" onsubmit="return confirm('Delete this expense report?');">
+            <button type="submit" class="btn btn-danger">Delete Report</button>
+        </form>
+    </div>
+
+    <h2>Expense Items</h2>
+
+    {% if report['items'] %}
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Vendor</th>
+                <th>Amount</th>
+                <th>Matched To</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in report['items'] %}
+            <tr class="{% if item.matched_transaction_id %}matched{% endif %}">
+                <td>{{ item.date or '-' }}</td>
+                <td>{{ item.description or '-' }}</td>
+                <td>{{ item.vendor or '-' }}</td>
+                <td>${{ "%.2f"|format(item.amount or 0) }}</td>
+                <td>
+                    {% if item.matched_transaction_id %}
+                        <span class="matched-info">
+                            {{ item.matched_date }} - {{ item.matched_description[:30] }}...
+                        </span>
+                    {% else %}
+                        <span class="unmatched">Not matched</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.matched_transaction_id %}
+                        <form method="POST" action="{{ url_for('unmatch_expense_item', item_id=item.id) }}" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-secondary">Unmatch</button>
+                        </form>
+                    {% else %}
+                        <a href="{{ url_for('match_expense_item', item_id=item.id) }}" class="btn btn-sm btn-primary">Match</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="no-items">No items in this expense report yet.</p>
+    {% endif %}
+
+    <h2>Add New Item</h2>
+    <form method="POST" action="{{ url_for('add_expense_item', report_id=report.id) }}" class="add-item-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+            <div class="form-group">
+                <label for="vendor">Vendor</label>
+                <input type="text" id="vendor" name="vendor" placeholder="e.g., United Airlines">
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group form-group-wide">
+                <label for="description">Description</label>
+                <input type="text" id="description" name="description" placeholder="e.g., Flight AUS to DEN">
+            </div>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    <option value="">Select...</option>
+                    <option value="Airfare">Airfare</option>
+                    <option value="Lodging">Lodging</option>
+                    <option value="Meals">Meals</option>
+                    <option value="Ground Transport">Ground Transport</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="is_reimbursable" value="1" checked>
+                    Reimbursable
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Item</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

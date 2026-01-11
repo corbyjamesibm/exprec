@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Import - Expense Reconciliation{% endblock %}
+
+{% block content %}
+<div class="import-page">
+    <h1>Import Data</h1>
+
+    <div class="import-section">
+        <h2>Import Amex Statement (PDF)</h2>
+        <p>Upload your American Express PDF statement to import transactions.</p>
+
+        <form method="POST" action="{{ url_for('import_amex_pdf') }}" enctype="multipart/form-data" class="import-form">
+            <div class="form-group">
+                <label for="amex_pdf">Select Amex PDF Statement</label>
+                <div class="file-input-wrapper">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('amex_pdf').click()">Choose File...</button>
+                    <span id="amex_pdf_name">No file selected</span>
+                    <input type="file" id="amex_pdf" name="amex_pdf" accept="application/pdf,.pdf" required
+                           onchange="document.getElementById('amex_pdf_name').textContent = this.files[0]?.name || 'No file selected'">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Import Amex Statement</button>
+        </form>
+
+        <p class="help-text">Transactions will be auto-categorized based on vendor patterns. Duplicates are skipped.</p>
+    </div>
+
+    <div class="import-section">
+        <h2>Import Expense Report (PDF)</h2>
+        <p>Upload an expense report PDF to import expense items for reconciliation.</p>
+
+        <form method="POST" action="{{ url_for('import_expense_pdf') }}" enctype="multipart/form-data" class="import-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="report_action">Add to Expense Report</label>
+                    <select id="report_action" name="report_action" required>
+                        <option value="new">+ Create New Report from PDF</option>
+                        {% for report in expense_reports %}
+                        <option value="{{ report.id }}">{{ report.name or 'Report #' ~ report.id }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="expense_pdf">Select Expense Report PDF</label>
+                <div class="file-input-wrapper">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('expense_pdf').click()">Choose File...</button>
+                    <span id="expense_pdf_name">No file selected</span>
+                    <input type="file" id="expense_pdf" name="expense_pdf" accept="application/pdf,.pdf" required
+                           onchange="document.getElementById('expense_pdf_name').textContent = this.files[0]?.name || 'No file selected'">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Import Expense Report</button>
+        </form>
+
+        <p class="help-text">After importing, use Auto-Match to reconcile with Amex transactions.</p>
+    </div>
+
+    <div class="import-section">
+        <h2>Import from CSV (Alternative)</h2>
+        <p>You can also import from CSV files if PDF parsing doesn't work well.</p>
+
+        <details class="csv-import-details">
+            <summary>Import Amex Transactions from CSV</summary>
+            <form method="POST" action="{{ url_for('import_page') }}" enctype="multipart/form-data" class="import-form">
+                <input type="hidden" name="import_type" value="amex">
+                <p class="help-text">CSV columns: Date, Description, Amount (required); Location, Category, Personal (optional)</p>
+                <div class="form-group">
+                    <input type="file" name="csv_file" accept=".csv" required>
+                </div>
+                <button type="submit" class="btn btn-secondary">Import CSV</button>
+            </form>
+        </details>
+
+        <details class="csv-import-details">
+            <summary>Import Expense Items from CSV</summary>
+            <form method="POST" action="{{ url_for('import_expense_items') }}" enctype="multipart/form-data" class="import-form">
+                <p class="help-text">CSV columns: Date, Amount, Vendor/Description (required); Category, Reimbursable (optional)</p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="report_id">Add to Report</label>
+                        <select id="report_id" name="report_id" required>
+                            <option value="new">+ Create New Report</option>
+                            {% for report in expense_reports %}
+                            <option value="{{ report.id }}">{{ report.name or 'Report #' ~ report.id }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group" id="new-report-name" style="display:none;">
+                        <label for="new_report_name">Report Name</label>
+                        <input type="text" id="new_report_name" name="new_report_name">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <input type="file" name="expense_csv" accept=".csv" required>
+                </div>
+                <button type="submit" class="btn btn-secondary">Import CSV</button>
+            </form>
+        </details>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('report_id')?.addEventListener('change', function() {
+    var newNameField = document.getElementById('new-report-name');
+    if (this.value === 'new') {
+        newNameField.style.display = 'block';
+    } else {
+        newNameField.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}
